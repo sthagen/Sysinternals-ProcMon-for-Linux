@@ -22,6 +22,9 @@
 
 #ifdef EBPF_CO_RE
 #include "vmlinux.h"
+typedef __u32 __uint32_t;
+typedef __u64 __uint64_t;
+#define _STDINT_H
 #else
 #include <linux/version.h>
 #include <linux/bpf.h>
@@ -33,9 +36,9 @@
 #include <linux/string.h>
 #include <asm/ptrace.h>
 #include <linux/types.h>
+#include <stdint.h>
 #endif
 
-#include <stdint.h>
 #include <bpf_helpers.h>
 #include <bpf_core_read.h>
 #include <asm/unistd_64.h>
@@ -114,7 +117,7 @@ static inline int PopulateArguments(enum ProcmonArgTag type, unsigned long arg, 
 // Populates the event with the arguments for the syscall.
 // ------------------------------------------------------------------------------------------
 __attribute__((always_inline))
-static inline bool set_eventArgs(unsigned long *a, const struct pt_regs *regs)
+static inline bool set_eventArgs(unsigned long *a, const procmon_pt_regs *regs)
 {
     int ret = 0;
     ret |= bpf_probe_read(&a[0], sizeof(a[0]), &SYSCALL_PT_REGS_PARM1(regs));
@@ -262,7 +265,7 @@ int genericRawEnter(struct bpf_our_raw_tracepoint_args *ctx)
     uint32_t cpuId = bpf_get_smp_processor_id();
     uint64_t pidTid = bpf_get_current_pid_tgid();
     int pid = pidTid >> 32;
-    struct pt_regs* regs = NULL;
+    procmon_pt_regs* regs = NULL;
 
     //
     // Check all filters
@@ -301,7 +304,7 @@ int genericRawEnter(struct bpf_our_raw_tracepoint_args *ctx)
     sysEntry->userStackCount = bpf_get_stack(ctx, &sysEntry->userStack, MAX_STACK_FRAMES * sizeof(uint64_t), BPF_F_USER_STACK) / sizeof(uint64_t);
     sysEntry->timestamp = bpf_ktime_get_ns();
 
-    regs = (struct pt_regs *)ctx->args[0];
+    regs = (procmon_pt_regs *)ctx->args[0];
     unsigned long a[8];
     if (!set_eventArgs(a, regs))
     {
